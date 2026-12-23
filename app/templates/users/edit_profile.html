@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Редактирование профиля{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md">
+    <div class="mb-4">
+        <a href="{{ url_for('users.profile', username=user.username) }}"
+           class="inline-flex items-center gap-1 text-sm font-medium text-neutral-400 transition hover:text-purple-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+            Вернуться в профиль
+        </a>
+    </div>
+
+    <div class="bg-neutral-900 p-6 rounded-xl border border-neutral-800 shadow-sm">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-white">Редактирование профиля</h1>
+            <p class="mt-1 text-sm text-neutral-400">Обновите аватарку и информацию о себе.</p>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="space-y-4">
+            <div class="flex items-center gap-4">
+                <div id="avatar-preview-box" class="h-20 w-20 flex-shrink-0" data-preview-static>
+                    <img id="avatar-preview-image"
+                         data-preview-image
+                         src="{% if user.get('avatar') %}{{ url_for('static', filename='uploads/' ~ user['avatar']) }}{% endif %}"
+                         alt="Предпросмотр аватарки"
+                         class="h-20 w-20 rounded-full border border-neutral-800 object-cover {% if not user.get('avatar') %}hidden{% endif %}">
+                    <div data-preview-placeholder
+                         class="flex h-20 w-20 items-center justify-center rounded-full bg-neutral-800 text-2xl font-semibold text-neutral-300 {% if user.get('avatar') %}hidden{% endif %}">
+                        {{ user.username[0]|upper }}
+                    </div>
+                </div>
+
+                <div class="min-w-0 flex-1">
+                    <label for="avatar" class="mb-1.5 block text-sm font-medium text-neutral-200">
+                        Новая аватарка
+                    </label>
+                    <input type="file"
+                           id="avatar"
+                           name="avatar"
+                           accept=".jpg,.jpeg,.png,.gif,.webp"
+                           data-image-preview="avatar-preview-box"
+                           data-preview-remove-id="avatar-preview-reset"
+                           class="block w-full text-sm text-neutral-400 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-800 file:px-3 file:py-2 file:text-sm file:font-medium file:text-purple-200 hover:file:bg-neutral-700">
+                    <button type="button"
+                            id="avatar-preview-reset"
+                            class="mt-1 hidden text-xs font-medium text-red-400 transition hover:underline">
+                        Отменить выбор новой аватарки
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <label for="email" class="mb-1.5 block text-sm font-medium text-neutral-200">
+                    Email
+                </label>
+                <input type="email"
+                       id="email"
+                       name="email"
+                       class="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-neutral-900 transition"
+                       value="{{ user.get('email', '') }}"
+                       required>
+            </div>
+
+            <div>
+                <label for="bio" class="mb-1.5 block text-sm font-medium text-neutral-200">
+                    О себе
+                </label>
+                <textarea id="bio"
+                          name="bio"
+                          rows="4"
+                          maxlength="300"
+                          class="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-neutral-900 transition resize-y"
+                          placeholder="Коротко о себе">{{ user.get("bio", "") }}</textarea>
+                <p class="mt-1 text-xs text-neutral-500">Не более 300 символов.</p>
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-purple-600 hover:bg-purple-500 text-white font-medium py-2 rounded-lg transition">
+                Сохранить
+            </button>
+        </form>
+    </div>
+
+    <p class="mt-4 text-center text-sm">
+        <a href="{{ url_for('users.profile', username=user.username) }}"
+           class="font-medium text-neutral-400 transition hover:text-purple-200">
+            Отмена
+        </a>
+    </p>
+</div>
+{% endblock %}

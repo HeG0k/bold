@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Профиль {{ user.username }}{% endblock %}
+
+{% block content %}
+<!-- Основная карточка профиля. -->
+<div class="bg-neutral-900 rounded-xl border border-neutral-800 shadow-sm p-6">
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+        {% if user.get("avatar") %}
+            <img src="{{ url_for('static', filename='uploads/' ~ user['avatar']) }}"
+                 alt="Аватар {{ user.username }}"
+                 class="h-24 w-24 flex-shrink-0 rounded-full border border-neutral-800 object-cover">
+        {% else %}
+            <div class="flex h-24 w-24 flex-shrink-0 items-center justify-center rounded-full bg-neutral-800 text-3xl font-semibold text-neutral-300">
+                {{ user.username[0]|upper }}
+            </div>
+        {% endif %}
+
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-2xl font-bold text-white">{{ user.username }}</h1>
+
+                {% if user.get("role") == "admin" %}
+                    <span class="rounded-full border border-red-800/70 bg-red-950/50 px-2.5 py-1 text-xs font-medium text-red-300">
+                        администратор
+                    </span>
+                {% endif %}
+            </div>
+
+            <p class="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-neutral-300">{% if user.get("bio") %}{{ user["bio"] }}{% else %}Пользователь пока не рассказал о себе.{% endif %}</p>
+
+            <p class="mt-2 text-xs text-neutral-500">
+                На сайте с {{ user.get("created_at")|datetimeformat }}
+            </p>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+                {% if current_user["_id"] == user["_id"] %}
+                    <a href="{{ url_for('users.edit_profile', username=user.username) }}"
+                       class="rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-200 transition hover:bg-neutral-800/60">
+                        Редактировать профиль
+                    </a>
+                {% else %}
+                    <form method="post"
+                          action="{{ url_for('users.toggle_follow', username=user.username) }}">
+                        <button type="submit"
+                                class="rounded-lg px-4 py-2 text-sm font-medium text-white transition
+                                {% if is_following %}
+                                    bg-neutral-700 hover:bg-purple-500
+                                {% else %}
+                                    bg-purple-600 hover:bg-purple-500
+                                {% endif %}">
+                            {% if is_following %}Отписаться{% else %}Подписаться{% endif %}
+                        </button>
+                    </form>
+
+                    <a href="{{ url_for('chat.room', user_id=user['_id']) }}"
+                       class="rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-200 transition hover:bg-neutral-800/60">
+                        Написать сообщение
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap gap-6 border-t border-neutral-800 pt-4 text-sm">
+        <a href="#connections" class="transition hover:text-purple-300">
+            <span class="font-semibold text-white">{{ followers|length }}</span>
+            <span class="text-neutral-400">подписчиков</span>
+        </a>
+        <a href="#connections" class="transition hover:text-purple-300">
+            <span class="font-semibold text-white">{{ following_users|length }}</span>
+            <span class="text-neutral-400">подписок</span>
+        </a>
+        <span>
+            <span class="font-semibold text-white">{{ posts|length }}</span>
+            <span class="text-neutral-400">записей</span>
+        </span>
+    </div>
+</div>
+
+<!-- Подписчики и подписки. -->
+<div id="connections" class="mt-4 bg-neutral-900 rounded-xl border border-neutral-800 shadow-sm p-5">
+    <h2 class="font-semibold text-white">Подписчики и подписки</h2>
+
+    <div class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                Подписчики ({{ followers|length }})
+            </h3>
+            {% if followers %}
+                <div class="mt-2 space-y-2">
+                    {% for follower in followers %}
+                        <a href="{{ url_for('users.profile', username=follower.username) }}"
+                           class="flex items-center gap-2 rounded-lg p-1.5 text-sm text-neutral-200 transition hover:bg-neutral-800/60 hover:text-purple-300">
+                            {% if follower.get("avatar") %}
+                                <img src="{{ url_for('static', filename='uploads/' ~ follower['avatar']) }}"
+                                     alt="Аватар {{ follower.username }}"
+                                     class="h-7 w-7 rounded-full border border-neutral-800 object-cover">
+                            {% else %}
+                                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-[11px] font-semibold text-neutral-300">
+                                    {{ follower.username[0]|upper }}
+                                </span>
+                            {% endif %}
+                            <span class="truncate">{{ follower.username }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="mt-2 text-sm text-neutral-500">Пока никого нет.</p>
+            {% endif %}
+        </div>
+
+        <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                Подписки ({{ following_users|length }})
+            </h3>
+            {% if following_users %}
+                <div class="mt-2 space-y-2">
+                    {% for followed in following_users %}
+                        <a href="{{ url_for('users.profile', username=followed.username) }}"
+                           class="flex items-center gap-2 rounded-lg p-1.5 text-sm text-neutral-200 transition hover:bg-neutral-800/60 hover:text-purple-300">
+                            {% if followed.get("avatar") %}
+                                <img src="{{ url_for('static', filename='uploads/' ~ followed['avatar']) }}"
+                                     alt="Аватар {{ followed.username }}"
+                                     class="h-7 w-7 rounded-full border border-neutral-800 object-cover">
+                            {% else %}
+                                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-[11px] font-semibold text-neutral-300">
+                                    {{ followed.username[0]|upper }}
+                                </span>
+                            {% endif %}
+                            <span class="truncate">{{ followed.username }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="mt-2 text-sm text-neutral-500">Пока никого нет.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Записи пользователя. -->
+<div class="mt-8 mb-4 flex items-center justify-between gap-2">
+    <h2 class="text-lg font-semibold text-white">Записи</h2>
+    <span class="text-sm text-neutral-500">{{ posts|length }}</span>
+</div>
+
+{% if posts %}
+    {% for post in posts %}
+        {% include "posts/_post_card.html" %}
+    {% endfor %}
+{% else %}
+    <div class="bg-neutral-900 rounded-xl border border-neutral-800 p-8 text-center shadow-sm">
+        <p class="text-sm text-neutral-400">У пользователя пока нет записей.</p>
+    </div>
+{% endif %}
+{% endblock %}
