@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Создание сообщества{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md">
+    <div class="mb-4">
+        <a href="{{ url_for('communities.list_communities') }}"
+           class="inline-flex items-center gap-1 text-sm font-medium text-neutral-400 transition hover:text-purple-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+            К списку сообществ
+        </a>
+    </div>
+
+    <div class="bg-neutral-900 p-6 rounded-xl border border-neutral-800 shadow-sm">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-white">Новое сообщество</h1>
+            <p class="mt-1 text-sm text-neutral-400">Создайте группу для общения по интересам.</p>
+        </div>
+
+        <form method="post" class="space-y-4">
+            <div>
+                <label for="name" class="mb-1.5 block text-sm font-medium text-neutral-200">
+                    Название
+                </label>
+                <input type="text"
+                       id="name"
+                       name="name"
+                       class="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-neutral-900 transition"
+                       value="{{ name }}"
+                       minlength="3"
+                       maxlength="80"
+                       required
+                       autofocus>
+            </div>
+
+            <div>
+                <label for="description" class="mb-1.5 block text-sm font-medium text-neutral-200">
+                    Описание
+                </label>
+                <textarea id="description"
+                          name="description"
+                          rows="5"
+                          maxlength="500"
+                          class="w-full px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-neutral-900 transition resize-y"
+                          placeholder="О чём это сообщество?">{{ description }}</textarea>
+                <p class="mt-1 text-xs text-neutral-500">Не более 500 символов.</p>
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-purple-600 hover:bg-purple-500 text-white font-medium py-2 rounded-lg transition">
+                Создать сообщество
+            </button>
+        </form>
+    </div>
+
+    <p class="mt-4 text-center text-sm">
+        <a href="{{ url_for('communities.list_communities') }}"
+           class="font-medium text-neutral-400 transition hover:text-purple-200">
+            Отмена
+        </a>
+    </p>
+</div>
+{% endblock %}

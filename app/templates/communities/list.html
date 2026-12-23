@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Сообщества{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-2xl font-bold text-white">Сообщества</h1>
+        <p class="mt-1 text-sm text-neutral-400">Группы по интересам в социальной сети Bold.</p>
+    </div>
+
+    <a href="{{ url_for('communities.create_community') }}"
+       class="inline-flex w-fit items-center justify-center rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-purple-500">
+        Создать сообщество
+    </a>
+</div>
+
+{% if communities %}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {% for community in communities %}
+            <a href="{{ url_for('communities.view_community', community_id=community['_id']) }}"
+               class="flex flex-col rounded-xl border border-neutral-800 bg-neutral-900 p-5 shadow-sm transition hover:border-purple-700/50 hover:shadow">
+                <div class="flex items-start gap-3">
+                    {% if community.get("avatar") %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ community['avatar']) }}"
+                             alt="Аватар сообщества"
+                             class="h-12 w-12 flex-shrink-0 rounded-xl border border-neutral-800 object-cover">
+                    {% else %}
+                        <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-neutral-800 text-lg font-bold text-neutral-400">
+                            {{ community.name[0]|upper }}
+                        </div>
+                    {% endif %}
+
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="font-semibold text-white">{{ community.name }}</h2>
+                            {% if current_user["_id"] in community.get("members", []) %}
+                                <span class="rounded-full bg-green-950/50 px-2 py-0.5 text-[11px] font-medium text-green-300">
+                                    вы участник
+                                </span>
+                            {% endif %}
+                        </div>
+                        <p class="mt-1 text-xs text-neutral-500">
+                            {{ community.get("members", [])|length }} участников
+                        </p>
+                    </div>
+                </div>
+
+                <p class="mt-3 line-clamp-3 text-sm leading-relaxed text-neutral-300">
+                    {% if community.get("description") %}
+                        {{ community["description"] }}
+                    {% else %}
+                        Без описания.
+                    {% endif %}
+                </p>
+
+                <p class="mt-4 border-t border-neutral-800 pt-3 text-xs text-neutral-500">
+                    Создано {{ community.get("created_at")|datetimeformat }}
+                </p>
+            </a>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="bg-neutral-900 rounded-xl border border-neutral-800 p-8 text-center shadow-sm">
+        <p class="text-sm text-neutral-400">
+            Сообществ пока нет. Станьте первым создателем группы.
+        </p>
+    </div>
+{% endif %}
+{% endblock %}
