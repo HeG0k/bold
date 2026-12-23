@@ -12,8 +12,8 @@ from flask import (
 )
 
 from app import mongo
+from app.cleanup import delete_community_completely, delete_post_completely
 from app.decorators import admin_required
-from app.media import remove_upload_file
 
 # Все адреса раздела начинаются с /admin.
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -41,6 +41,22 @@ def dashboard():
         ).sort("created_at", -1)
     )
 
+    # Сообщества с числом участников, записей и создателем для таблицы.
+    communities = list(mongo.db.communities.find().sort("created_at", -1))
+
+    for community in communities:
+        community["members_count"] = len(community.get("members", []))
+        community["posts_count"] = mongo.db.posts.count_documents(
+            {"community_id": community["_id"]}
+        )
+        creator = mongo.db.users.find_one(
+            {"_id": community.get("creator_id")},
+            {"username": 1},
+        )
+        community["creator_username"] = (
+            creator["username"] if creator else ""
+        )
+
     stats = {
         "users": mongo.db.users.count_documents({}),
         "active_users": mongo.db.users.count_documents({"is_active": True}),
@@ -51,6 +67,7 @@ def dashboard():
     return render_template(
         "admin/dashboard.html",
         users=users,
+        communities=communities,
         posts=posts,
         stats=stats,
     )
@@ -106,11 +123,28 @@ def delete_post(post_id):
     if post is None:
         abort(404)
 
-    # Удаляем прикреплённые к посту файлы с диска.
-    remove_upload_file(post.get("image"))
-    remove_upload_file(post.get("video"))
-
-    mongo.db.posts.delete_one({"_id": object_id})
+    delete_post_completely(post)
 
     flash("Пост удалён администратором.", "info")
+    return redirect(url_for("admin.dashboard"))
+
+
+@admin_bp.route("/communities/<community_id>/delete", methods=["POST"])
+@admin_required
+def delete_community(community_id):
+    """Удаляет сообщество вместе с его записями, файлами и реакциями."""
+
+    try:
+        object_id = ObjectId(community_id)
+    except (InvalidId, TypeError):
+        abort(404)
+
+    community = mongo.db.communities.find_one({"_id": object_id})
+
+    if community is None:
+        abort(404)
+
+    delete_community_completely(community)
+
+    flash(f"Сообщество «{community.get('name', '')}» удалено.", "info")
     return redirect(url_for("admin.dashboard"))

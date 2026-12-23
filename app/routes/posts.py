@@ -18,10 +18,10 @@ from flask import (
 
 from app import mongo
 from app.decorators import login_required
+from app.cleanup import delete_post_completely
 from app.hashtags import extract_hashtags
 from app.media import (
     get_uploaded_media,
-    remove_upload_file,
     save_media_file,
 )
 from app.reactions import (
@@ -486,12 +486,9 @@ def delete_post(post_id):
     if not is_author and not is_admin:
         abort(403)
 
-    # Удаляем прикреплённые файлы с диска, чтобы не копить ненужные данные.
-    remove_upload_file(post.get("image"))
-    remove_upload_file(post.get("video"))
-
+    # Удаляем пост вместе с файлами и реакциями на него и его комментарии.
     community_id = post.get("community_id")
-    mongo.db.posts.delete_one({"_id": object_id})
+    delete_post_completely(post)
 
     flash("Пост удалён.", "info")
 
