@@ -1,0 +1,66 @@
+{# Один комментарий с вложенными ответами. #}
+{# Файл можно подключать через import (макрос) или рендерить целиком для AJAX. #}
+{% macro render_comment(comment, post) %}
+    {% set comment_id = comment['comment_id'] %}
+    <div class="js-comment-item py-3" id="comment-{{ comment_id }}">
+        <div class="flex gap-3">
+            <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-neutral-800 text-xs font-semibold text-neutral-300">
+                {{ comment["author_username"][0]|upper }}
+            </div>
+
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <a href="{{ url_for('users.profile', username=comment['author_username']) }}"
+                       class="text-sm font-semibold text-white transition hover:text-purple-300">
+                        {{ comment["author_username"] }}
+                    </a>
+                    <span class="text-xs text-neutral-500">
+                        {{ comment.get("created_at")|datetimeformat }}
+                    </span>
+                </div>
+
+                <p class="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-neutral-200">{{ comment["text"] }}</p>
+
+                <div class="mt-2">
+                    {% with target_type="comment", target_id=comment_id, reactions=comment.get("reactions", []) %}
+                        {% include "partials/_reactions.html" %}
+                    {% endwith %}
+                </div>
+
+                <details class="mt-2">
+                    <summary class="cursor-pointer text-xs font-medium text-purple-400 transition hover:text-purple-300">
+                        Ответить
+                    </summary>
+                    <form method="post"
+                          action="{{ url_for('posts.add_comment', post_id=post['_id']) }}"
+                          class="js-comment-form mt-2">
+                        <input type="hidden" name="parent_id" value="{{ comment_id }}">
+                        <textarea name="text"
+                                  rows="2"
+                                  maxlength="1000"
+                                  required
+                                  placeholder="Ваш ответ..."
+                                  class="w-full px-3 py-2 text-sm bg-neutral-950 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-neutral-900 transition resize-y"></textarea>
+                        <div class="js-comment-error mt-2 hidden rounded-lg border border-red-800/70 bg-red-950/50 px-3 py-2 text-sm text-red-300"></div>
+                        <div class="mt-2 flex justify-end">
+                            <button type="submit"
+                                    class="rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-purple-500 disabled:opacity-60">
+                                Ответить
+                            </button>
+                        </div>
+                    </form>
+                </details>
+            </div>
+        </div>
+
+        <div class="js-replies mt-2 ml-4 divide-y divide-neutral-800 border-l border-neutral-800 pl-3 sm:ml-5 {% if not comment.get('replies') %}hidden{% endif %}">
+            {% for reply in comment.get("replies", []) %}
+                {{ render_comment(reply, post) }}
+            {% endfor %}
+        </div>
+    </div>
+{% endmacro %}
+
+{% if comment is defined and post is defined %}
+    {{ render_comment(comment, post) }}
+{% endif %}
