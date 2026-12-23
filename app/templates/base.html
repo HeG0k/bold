@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Bold{% endblock %} — социальная сеть Bold</title>
+
+    <!-- Тема из localStorage применяется до отрисовки, чтобы не было вспышки. -->
+    <script>
+        (function () {
+            try {
+                var savedTheme = localStorage.getItem("bold-theme");
+                document.documentElement.dataset.theme =
+                    savedTheme === "light" ? "light" : "dark";
+            } catch (error) {
+                document.documentElement.dataset.theme = "dark";
+            }
+        })();
+    </script>
+
+    <!-- Подключаем стили сайта. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Цвета Tailwind берутся из CSS-переменных, поэтому тема меняется сразу.
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        white: "rgb(var(--c-white) / <alpha-value>)",
+                        neutral: {
+                            100: "rgb(var(--c-neutral-100) / <alpha-value>)",
+                            200: "rgb(var(--c-neutral-200) / <alpha-value>)",
+                            300: "rgb(var(--c-neutral-300) / <alpha-value>)",
+                            400: "rgb(var(--c-neutral-400) / <alpha-value>)",
+                            500: "rgb(var(--c-neutral-500) / <alpha-value>)",
+                            600: "rgb(var(--c-neutral-600) / <alpha-value>)",
+                            700: "rgb(var(--c-neutral-700) / <alpha-value>)",
+                            800: "rgb(var(--c-neutral-800) / <alpha-value>)",
+                            900: "rgb(var(--c-neutral-900) / <alpha-value>)",
+                            950: "rgb(var(--c-neutral-950) / <alpha-value>)"
+                        },
+                        purple: {
+                            100: "rgb(var(--c-purple-100) / <alpha-value>)",
+                            200: "rgb(var(--c-purple-200) / <alpha-value>)",
+                            300: "rgb(var(--c-purple-300) / <alpha-value>)",
+                            400: "rgb(var(--c-purple-400) / <alpha-value>)",
+                            500: "rgb(var(--c-purple-500) / <alpha-value>)",
+                            600: "rgb(var(--c-purple-600) / <alpha-value>)",
+                            700: "rgb(var(--c-purple-700) / <alpha-value>)"
+                        },
+                        red: {
+                            300: "rgb(var(--c-red-300) / <alpha-value>)",
+                            400: "rgb(var(--c-red-400) / <alpha-value>)",
+                            500: "rgb(var(--c-red-500) / <alpha-value>)",
+                            700: "rgb(var(--c-red-700) / <alpha-value>)",
+                            800: "rgb(var(--c-red-800) / <alpha-value>)",
+                            950: "rgb(var(--c-red-950) / <alpha-value>)"
+                        },
+                        green: {
+                            300: "rgb(var(--c-green-300) / <alpha-value>)",
+                            500: "rgb(var(--c-green-500) / <alpha-value>)",
+                            800: "rgb(var(--c-green-800) / <alpha-value>)",
+                            950: "rgb(var(--c-green-950) / <alpha-value>)"
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Тёмная фиолетово-чёрная тема. */
+        :root {
+            --c-neutral-100: 245 245 245;
+            --c-neutral-200: 229 229 229;
+            --c-neutral-300: 212 212 212;
+            --c-neutral-400: 163 163 163;
+            --c-neutral-500: 115 115 115;
+            --c-neutral-600: 82 82 82;
+            --c-neutral-700: 64 64 64;
+            --c-neutral-800: 38 38 38;
+            --c-neutral-900: 23 23 23;
+            --c-neutral-950: 10 10 10;
+
+            --c-purple-100: 243 232 255;
+            --c-purple-200: 233 213 255;
+            --c-purple-300: 216 180 254;
+            --c-purple-400: 192 132 252;
+            --c-purple-500: 168 85 247;
+            --c-purple-600: 147 51 234;
+            --c-purple-700: 126 34 206;
+
+            --c-red-300: 252 165 165;
+            --c-red-400: 248 113 113;
+            --c-red-500: 239 68 68;
+            --c-red-700: 185 28 28;
+            --c-red-800: 153 27 27;
+            --c-red-950: 69 10 10;
+
+            --c-green-300: 134 239 172;
+            --c-green-500: 34 197 94;
+            --c-green-800: 22 101 52;
+            --c-green-950: 5 46 22;
+
+            --c-white: 255 255 255;
+            color-scheme: dark;
+        }
+
+        /* Светлая тема: белые поверхности и светло-фиолетовые акценты. */
+        html[data-theme="light"] {
+            --c-neutral-100: 30 27 46;
+            --c-neutral-200: 52 46 74;
+            --c-neutral-300: 74 66 100;
+            --c-neutral-400: 99 90 128;
+            --c-neutral-500: 120 111 148;
+            --c-neutral-600: 152 143 176;
+            --c-neutral-700: 209 202 230;
+            --c-neutral-800: 232 226 247;
+            --c-neutral-900: 255 255 255;
+            --c-neutral-950: 247 245 253;
+
+            --c-purple-100: 76 29 149;
+            --c-purple-200: 91 33 182;
+            --c-purple-300: 109 40 217;
+            --c-purple-400: 124 58 237;
+            --c-purple-500: 167 139 250;
+            --c-purple-600: 179 157 255;
+            --c-purple-700: 196 181 253;
+
+            --c-red-300: 185 28 28;
+            --c-red-400: 220 38 38;
+            --c-red-500: 239 68 68;
+            --c-red-700: 185 28 28;
+            --c-red-800: 252 165 165;
+            --c-red-950: 254 242 242;
+
+            --c-green-300: 21 128 61;
+            --c-green-500: 34 197 94;
+            --c-green-800: 134 239 172;
+            --c-green-950: 240 253 244;
+
+            --c-white: 30 27 46;
+            color-scheme: light;
+        }
+
+        html,
+        body {
+            background-color: rgb(var(--c-neutral-950));
+            color: rgb(var(--c-neutral-100));
+        }
+
+        /* Скрываем стандартный треугольник у наших выпадающих списков. */
+        summary.no-marker {
+            list-style: none;
+        }
+
+        summary.no-marker::-webkit-details-marker {
+            display: none;
+        }
+
+        html[data-theme="light"] .theme-icon-sun {
+            display: none;
+        }
+
+        html:not([data-theme="light"]) .theme-icon-moon {
+            display: none;
+        }
+    </style>
+
+    <!-- Скрипт для работы чата. -->
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+</head>
+<body class="bg-neutral-950 text-neutral-100 font-sans antialiased">
+
+    <!-- Навигация сайта. -->
+    <header class="bg-neutral-900 border-b border-neutral-800 sticky top-0 z-50">
+        <div class="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5">
+
+            <!-- Логотип. -->
+            <a href="{{ url_for('posts.feed') if current_user else url_for('auth.login') }}"
+               class="mr-2 inline-flex items-center rounded-lg bg-purple-600 px-3 py-1.5 text-base font-black tracking-widest text-white transition hover:bg-purple-500">
+                BOLD
+            </a>
+
+            {% if current_user %}
+                <!-- Основное меню. -->
+                <nav class="flex flex-wrap items-center gap-0.5 text-sm">
+                    <a href="{{ url_for('posts.feed') }}"
+                       class="px-3 py-2 rounded-lg text-sm font-medium text-neutral-300 hover:text-purple-200 hover:bg-purple-500/10 transition">
+                        Лента
+                    </a>
+                    <a href="{{ url_for('communities.list_communities') }}"
+                       class="px-3 py-2 rounded-lg text-sm font-medium text-neutral-300 hover:text-purple-200 hover:bg-purple-500/10 transition">
+                        Сообщества
+                    </a>
+                    <a href="{{ url_for('chat.dialogues') }}"
+                       class="px-3 py-2 rounded-lg text-sm font-medium text-neutral-300 hover:text-purple-200 hover:bg-purple-500/10 transition">
+                        Сообщения
+                    </a>
+                    <a href="{{ url_for('users.search') }}"
+                       class="px-3 py-2 rounded-lg text-sm font-medium text-neutral-300 hover:text-purple-200 hover:bg-purple-500/10 transition">
+                        Поиск
+                    </a>
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}"
+                           class="px-3 py-2 rounded-lg text-sm font-medium text-neutral-300 hover:text-purple-200 hover:bg-purple-500/10 transition">
+                            Админка
+                        </a>
+                    {% endif %}
+                </nav>
+
+                <!-- Профиль с аватаркой и выход. -->
+                <div class="ml-auto flex items-center gap-1">
+                    {% include "partials/_theme_toggle.html" %}
+
+                    <a href="{{ url_for('users.profile', username=current_user.username) }}"
+                       title="Мой профиль"
+                       class="flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-purple-500/10">
+                        {% if current_user.get("avatar") %}
+                            <img src="{{ url_for('static', filename='uploads/' ~ current_user['avatar']) }}"
+                                 alt="Аватар {{ current_user.username }}"
+                                 class="h-8 w-8 rounded-full border border-neutral-800 object-cover">
+                        {% else %}
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-800 text-xs font-semibold text-neutral-300">
+                                {{ current_user.username[0]|upper }}
+                            </span>
+                        {% endif %}
+                        <span class="hidden max-w-[110px] truncate text-sm font-medium text-neutral-200 sm:block">
+                            {{ current_user.username }}
+                        </span>
+                    </a>
+
+                    <a href="{{ url_for('auth.logout') }}"
+                       title="Выйти"
+                       class="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-neutral-400 transition hover:bg-red-500/10 hover:text-red-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                             viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                  d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6A2.25 2.25 0 005.25 5.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3-3H9m9 0l-3-3m3 3l-3 3" />
+                        </svg>
+                        <span class="hidden sm:inline">Выход</span>
+                    </a>
+                </div>
+            {% else %}
+                <!-- Меню для гостей. -->
+                <nav class="ml-auto flex items-center gap-1 text-sm">
+                    {% include "partials/_theme_toggle.html" %}
+
+                    <a href="{{ url_for('auth.login') }}"
+                       class="px-3 py-2 rounded-lg text-sm font-medium text-neutral-300 hover:text-purple-200 hover:bg-purple-500/10 transition">
+                        Вход
+                    </a>
+                    <a href="{{ url_for('auth.register') }}"
+                       class="px-3 py-2 rounded-lg text-sm font-medium text-white bg-purple-600 hover:bg-purple-500 transition">
+                        Регистрация
+                    </a>
+                </nav>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Основное содержимое страницы. -->
+    <main class="mx-auto w-full max-w-4xl px-3 py-6 sm:px-4 sm:py-8">
+
+        <!-- Flash-сообщения после действий пользователя. -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-5 space-y-2">
+                    {% for category, message in messages %}
+                        <div role="alert"
+                             class="rounded-xl border px-4 py-3 text-sm
+                             {% if category == 'success' %}
+                                 bg-green-950/50 border-green-800/70 text-green-300
+                             {% elif category == 'error' %}
+                                 bg-red-950/50 border-red-800/70 text-red-300
+                             {% else %}
+                                 bg-purple-500/10 border-purple-700/50 text-purple-200
+                             {% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Общие скрипты сайта: лайки, комментарии, поиск и превью картинок. -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
