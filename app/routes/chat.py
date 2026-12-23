@@ -14,7 +14,12 @@ from flask import (
 )
 
 from app import mongo
-from app.chat_utils import create_message, emit_new_message
+from app.chat_utils import (
+    create_message,
+    delete_chat_messages,
+    emit_chat_deleted,
+    emit_new_message,
+)
 from app.decorators import login_required
 from app.media import (
     get_uploaded_media,
@@ -239,3 +244,30 @@ def send_message(user_id):
         return jsonify({"success": True, "message": payload})
 
     return redirect(url_for("chat.room", user_id=other_id))
+
+
+@chat_bp.route("/<user_id>/delete", methods=["POST"])
+@login_required
+def delete_chat(user_id):
+    """Удаляет переписку с пользователем у обоих участников."""
+
+    try:
+        other_id = ObjectId(user_id)
+    except (InvalidId, TypeError):
+        abort(404)
+
+    other_user = mongo.db.users.find_one({"_id": other_id})
+
+    if other_user is None:
+        abort(404)
+
+    if other_id == g.user["_id"]:
+        flash("Нельзя удалить переписку с самим собой.", "error")
+        return redirect(url_for("chat.dialogues"))
+
+    # Удаляем сообщения, файлы и реакции — переписка исчезает у обоих.
+    delete_chat_messages(g.user["_id"], other_id)
+    emit_chat_deleted(g.user["_id"], other_id, g.user["_id"])
+
+    flash(f"Переписка с {other_user['username']} удалена.", "info")
+    return redirect(url_for("chat.dialogues"))

@@ -75,6 +75,16 @@ def init_socketio(socketio):
         join_room(correct_room)
         emit("joined", {"room": correct_room})
 
+    @socketio.on("join_inbox")
+    def handle_join_inbox():
+        """Подключает к личной комнате, чтобы список диалогов обновлялся сразу."""
+        user = get_active_user()
+
+        if user is None:
+            return
+
+        join_room(make_user_room(user["_id"]))
+
     @socketio.on("new_message")
     def handle_new_message(data):
         """Сохраняет новое сообщение и отправляет его обоим участникам."""

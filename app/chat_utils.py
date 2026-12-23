@@ -6,8 +6,9 @@ from datetime import datetime
 from flask import render_template, url_for
 
 from app import mongo, socketio
+from app.media import remove_upload_file
 from app.reactions import REACTION_EMOJIS, build_reactions_summary
-from app.room_utils import make_room_name
+from app.room_utils import make_room_name, make_user_room
 
 
 def is_emoji_message(text, image="", video=""):
@@ -75,3 +76,46 @@ def emit_new_message(message, sender_username):
         to=make_room_name(message["sender_id"], message["receiver_id"]),
     )
     return payload
+
+
+def delete_chat_messages(first_user_id, second_user_id):
+    """
+    Удаляет всю переписку двух пользователей в обе стороны:
+    сообщения, их файлы и реакции на сообщения. Возвращает число сообщений.
+    """
+    messages = list(
+        mongo.db.messages.find(
+            {
+                "$or": [
+                    {"sender_id": first_user_id, "receiver_id": second_user_id},
+                    {"sender_id": second_user_id, "receiver_id": first_user_id},
+                ]
+            }
+        )
+    )
+
+    message_ids = [message["_id"] for message in messages]
+
+    for message in messages:
+        remove_upload_file(message.get("image"))
+        remove_upload_file(message.get("video"))
+
+    if message_ids:
+        mongo.db.reactions.delete_many(
+            {"target_type": "message", "target_id": {"$in": message_ids}}
+        )
+        mongo.db.messages.delete_many({"_id": {"$in": message_ids}})
+
+    return len(messages)
+
+
+def emit_chat_deleted(first_user_id, second_user_id, deleted_by):
+    """Сообщает обоим участникам, что переписка удалена."""
+    payload = {
+        "user_ids": [str(first_user_id), str(second_user_id)],
+        "deleted_by": str(deleted_by),
+    }
+
+    # Личные комнаты участников: открытое окно чата очистится без перезагрузки.
+    for user_id in (first_user_id, second_user_id):
+        socketio.emit("chat_deleted", payload, to=make_user_room(user_id))
