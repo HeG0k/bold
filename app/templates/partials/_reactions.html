@@ -1,0 +1,60 @@
+{# Универсальная панель реакций. Подключается для постов, комментариев и сообщений чата. #}
+{# Ожидает переменные target_type, target_id и reactions (список всех типов реакций). #}
+{% set chosen = namespace(value=None) %}
+{% for reaction in reactions %}
+    {% if reaction.mine and chosen.value is none %}
+        {% set chosen.value = reaction %}
+    {% endif %}
+{% endfor %}
+
+<div class="js-reactions inline-block align-middle">
+    <details class="group/reactions">
+        <summary class="no-marker inline-flex cursor-pointer select-none items-center gap-1 rounded-full border px-2.5 py-1 text-xs leading-none transition
+            {% if chosen.value %}
+                border-purple-500/60 bg-purple-500/20 text-purple-200 hover:bg-purple-500/30
+            {% else %}
+                border-neutral-700 bg-neutral-900 text-neutral-400 hover:border-purple-500/50 hover:bg-purple-500/10 hover:text-neutral-200
+            {% endif %}"
+            title="{% if chosen.value %}{{ chosen.value.label }}{% if chosen.value.count %}: {{ chosen.value.count }}{% endif %}{% else %}Реакции{% endif %}"
+            aria-label="{% if chosen.value %}{{ chosen.value.label }}{% if chosen.value.count %}: {{ chosen.value.count }}{% endif %}{% else %}Реакции{% endif %}">
+            {% if chosen.value %}
+                <span class="text-sm leading-none">{{ chosen.value.emoji }}</span>
+                {% if chosen.value.count %}
+                    <span class="js-reaction-count">{{ chosen.value.count }}</span>
+                {% endif %}
+            {% else %}
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+            {% endif %}
+        </summary>
+
+        <div class="mt-1.5 flex flex-wrap items-center gap-1 rounded-xl border border-neutral-800 bg-neutral-900 p-1.5 shadow-lg">
+            {% for reaction in reactions %}
+                <form method="post"
+                      action="{{ url_for('reactions.toggle', target_type=target_type, target_id=target_id) }}"
+                      class="js-reaction-form">
+                    <input type="hidden" name="type" value="{{ reaction.type }}">
+                    <button type="submit"
+                            class="inline-flex h-8 min-w-8 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs leading-none transition
+                            {% if reaction.mine %}
+                                border-purple-500/60 bg-purple-500/20 text-purple-200 hover:bg-purple-500/30
+                            {% elif reaction.count %}
+                                border-neutral-700 bg-neutral-900 text-neutral-300 hover:border-purple-500/50 hover:bg-purple-500/10
+                            {% else %}
+                                border-transparent bg-transparent text-neutral-400 hover:border-purple-500/50 hover:bg-purple-500/10 hover:text-neutral-200
+                            {% endif %}"
+                            title="{{ reaction.label }}{% if reaction.count %}: {{ reaction.count }}{% endif %}"
+                            aria-label="{{ reaction.label }}{% if reaction.count %}: {{ reaction.count }}{% endif %}"
+                            aria-pressed="{{ 'true' if reaction.mine else 'false' }}">
+                        <span class="text-base leading-none">{{ reaction.emoji }}</span>
+                        {% if reaction.count %}
+                            <span class="js-reaction-count">{{ reaction.count }}</span>
+                        {% endif %}
+                    </button>
+                </form>
+            {% endfor %}
+        </div>
+    </details>
+</div>
