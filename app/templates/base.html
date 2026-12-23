@@ -165,6 +165,31 @@
         html:not([data-theme="light"]) .theme-icon-moon {
             display: none;
         }
+
+        /* Медленное и незаметное мигание кнопки комментариев,
+           когда поиск нашёл совпадение в тексте комментария. */
+        @keyframes comment-search-pulse {
+            0%,
+            100% {
+                background-color: rgb(var(--c-purple-500) / 0);
+                box-shadow: 0 0 0 0 rgb(var(--c-purple-500) / 0);
+            }
+            50% {
+                background-color: rgb(var(--c-purple-500) / 0.1);
+                box-shadow: 0 0 0 1px rgb(var(--c-purple-500) / 0.18);
+            }
+        }
+
+        .comment-search-pulse {
+            animation: comment-search-pulse 3.2s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .comment-search-pulse {
+                animation: none;
+                background-color: rgb(var(--c-purple-500) / 0.08);
+            }
+        }
     </style>
 
     <!-- Скрипт для работы чата. -->

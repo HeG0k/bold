@@ -144,12 +144,27 @@ def build_comment_tree(comments):
     return roots
 
 
+def mark_comment_search_matches(posts, search_query):
+    """
+    Отмечает посты, в комментариях которых встречается поисковый запрос.
+    По этому признаку карточка слегка подсвечивает кнопку комментариев.
+    """
+    pattern = re.compile(re.escape(search_query), re.IGNORECASE)
+
+    for post in posts:
+        post["search_matched_comment"] = any(
+            pattern.search(str(comment.get("text", "")))
+            for comment in post.get("comments", [])
+        )
+
+
 @posts_bp.route("/")
 @login_required
 def feed():
     """
     Главная лента. Вкладка all — все посты, following — подписки.
-    q — поиск: по тексту (вхождение без учёта регистра) или по #хештегу.
+    q — поиск: по тексту записи или комментариев (вхождение без учёта
+    регистра) либо по #хештегу.
     """
     tab = request.args.get("tab", "all")
 
@@ -169,19 +184,29 @@ def feed():
         tab = "all"
         query = {}
 
+    is_hashtag_search = search_query.startswith("#") and len(search_query) > 1
+
     if search_query:
-        if search_query.startswith("#") and len(search_query) > 1:
+        if is_hashtag_search:
             # Хештеги хранятся в нижнем регистре в поле hashtags.
             query["hashtags"] = search_query[1:].strip().lower()[:50]
         else:
-            # Ищем вхождение строки в тексте поста. re.escape нужен, чтобы
-            # символы вроде . * ( ) искались как обычный текст, а не как шаблон.
-            query["text"] = {
-                "$regex": re.escape(search_query),
-                "$options": "i",
-            }
+            # Ищем вхождение строки в тексте записи или её комментариев.
+            # re.escape нужен, чтобы символы вроде . * ( ) искались как
+            # обычный текст, а не как шаблон регулярного выражения.
+            escaped_query = re.escape(search_query)
+            regex = {"$regex": escaped_query, "$options": "i"}
+            query["$or"] = [
+                {"text": regex},
+                {"comments.text": regex},
+            ]
 
     posts = list(mongo.db.posts.find(query).sort("created_at", -1))
+
+    # Если искали обычный текст, запоминаем посты с совпадением в комментариях.
+    if search_query and not is_hashtag_search:
+        mark_comment_search_matches(posts, search_query)
+
     add_post_display_data(posts)
 
     return render_template(
