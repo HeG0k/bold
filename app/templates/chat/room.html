@@ -1,0 +1,539 @@
+{% extends "base.html" %}
+
+{% block title %}Чат с {{ other_user.username }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('chat.dialogues') }}"
+       class="inline-flex items-center gap-1 text-sm font-medium text-neutral-400 transition hover:text-purple-200">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+             viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+        </svg>
+        Все диалоги
+    </a>
+</div>
+
+<div class="bg-neutral-900 rounded-xl border border-neutral-800 shadow-sm p-4 sm:p-5">
+    <!-- Шапка диалога. -->
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
+        <div class="flex items-center gap-3">
+            {% if other_user.get("avatar") %}
+                <img src="{{ url_for('static', filename='uploads/' ~ other_user['avatar']) }}"
+                     alt="Аватар {{ other_user.username }}"
+                     class="h-10 w-10 rounded-full border border-neutral-800 object-cover">
+            {% else %}
+                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-800 text-sm font-semibold text-neutral-300">
+                    {{ other_user.username[0]|upper }}
+                </span>
+            {% endif %}
+
+            <div>
+                <a href="{{ url_for('users.profile', username=other_user.username) }}"
+                   class="font-semibold text-white transition hover:text-purple-300">
+                    {{ other_user.username }}
+                </a>
+                <div id="socket-status" class="text-xs text-neutral-500">
+                    Подключение к чату...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- История и новые сообщения. -->
+    <div id="chat-box"
+         aria-live="polite"
+         class="h-[500px] overflow-y-auto p-4 space-y-3 bg-neutral-950 rounded-lg border border-neutral-800">
+        {% for message in messages %}
+            {% set mine = message.sender_id == current_user["_id"] %}
+            {% set is_emoji = message.get("kind") == "emoji" %}
+
+            {% if mine %}
+                <div id="message-{{ message['_id'] }}"
+                     data-message-id="{{ message['_id'] }}"
+                     class="max-w-[85%] ml-auto bg-purple-600 text-white rounded-2xl rounded-tr-sm px-4 py-2 sm:max-w-[75%]">
+                    <div class="mb-0.5 text-[11px] text-purple-100">
+                        {{ current_user.username }} · {{ message.get("created_at").strftime("%H:%M") }}
+                    </div>
+
+                    {% if message.get("text") %}
+                        <div class="{% if is_emoji %}text-2xl leading-none{% else %}whitespace-pre-line break-words text-sm leading-relaxed{% endif %}">{{ message.text }}</div>
+                    {% endif %}
+
+                    {% if message.get("image") %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ message['image']) }}"
+                             alt=""
+                             loading="lazy"
+                             class="mt-1.5 max-h-72 w-full rounded-lg border border-neutral-800 object-contain">
+                    {% endif %}
+
+                    {% if message.get("video") %}
+                        <video controls
+                               preload="metadata"
+                               playsinline
+                               class="mt-1.5 max-h-72 w-full rounded-lg border border-neutral-800 bg-black">
+                            <source src="{{ url_for('static', filename='uploads/' ~ message['video']) }}"
+                                    type="{{ message.get('video_mime') or 'video/mp4' }}">
+                        </video>
+                    {% endif %}
+
+                    <div class="mt-2">
+                        {% with target_type="message", target_id=message['_id'], reactions=message.get("reactions", []) %}
+                            {% include "partials/_reactions.html" %}
+                        {% endwith %}
+                    </div>
+                </div>
+            {% else %}
+                <div id="message-{{ message['_id'] }}"
+                     data-message-id="{{ message['_id'] }}"
+                     class="max-w-[85%] mr-auto bg-neutral-900 border border-neutral-800 text-neutral-100 rounded-2xl rounded-tl-sm px-4 py-2 shadow-sm sm:max-w-[75%]">
+                    <div class="mb-0.5 text-[11px] text-neutral-500">
+                        {{ other_user.username }} · {{ message.get("created_at").strftime("%H:%M") }}
+                    </div>
+
+                    {% if message.get("text") %}
+                        <div class="{% if is_emoji %}text-2xl leading-none{% else %}whitespace-pre-line break-words text-sm leading-relaxed{% endif %}">{{ message.text }}</div>
+                    {% endif %}
+
+                    {% if message.get("image") %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ message['image']) }}"
+                             alt=""
+                             loading="lazy"
+                             class="mt-1.5 max-h-72 w-full rounded-lg border border-neutral-800 object-contain">
+                    {% endif %}
+
+                    {% if message.get("video") %}
+                        <video controls
+                               preload="metadata"
+                               playsinline
+                               class="mt-1.5 max-h-72 w-full rounded-lg border border-neutral-800 bg-black">
+                            <source src="{{ url_for('static', filename='uploads/' ~ message['video']) }}"
+                                    type="{{ message.get('video_mime') or 'video/mp4' }}">
+                        </video>
+                    {% endif %}
+
+                    <div class="mt-2">
+                        {% with target_type="message", target_id=message['_id'], reactions=message.get("reactions", []) %}
+                            {% include "partials/_reactions.html" %}
+                        {% endwith %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        {% if not messages %}
+            <div id="empty-chat" class="flex h-full items-center justify-center text-sm text-neutral-500">
+                Сообщений пока нет. Напишите первым!
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Поле ввода: смайлики, вложение и текст. -->
+    <div id="chat-composer" class="mt-3">
+        <div class="flex items-end gap-2">
+            <details class="js-emoji-picker relative flex-shrink-0">
+                <summary class="no-marker flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-neutral-700 bg-neutral-900 text-lg transition hover:border-purple-500/50 hover:bg-purple-500/10"
+                         title="Смайлики"
+                         aria-label="Смайлики">😊</summary>
+
+                <div class="absolute bottom-full left-0 z-30 mb-2 flex flex-wrap items-center gap-1 rounded-xl border border-neutral-800 bg-neutral-900 p-1.5 shadow-lg">
+                    {% for reaction in reaction_types %}
+                        <form method="post"
+                              action="{{ url_for('chat.send_message', user_id=other_user['_id']) }}"
+                              class="js-emoji-form">
+                            <input type="hidden" name="text" value="{{ reaction.emoji }}">
+                            <button type="submit"
+                                    title="{{ reaction.label }}"
+                                    aria-label="{{ reaction.label }}"
+                                    class="flex h-9 w-9 items-center justify-center rounded-lg text-lg transition hover:bg-purple-500/10">
+                                {{ reaction.emoji }}
+                            </button>
+                        </form>
+                    {% endfor %}
+                </div>
+            </details>
+
+            <form id="message-form"
+                  method="post"
+                  action="{{ url_for('chat.send_message', user_id=other_user['_id']) }}"
+                  enctype="multipart/form-data"
+                  class="flex min-w-0 flex-1 items-center gap-2">
+                <label for="chat-media"
+                       class="flex h-10 w-10 flex-shrink-0 cursor-pointer items-center justify-center rounded-lg border border-neutral-700 bg-neutral-900 text-neutral-400 transition hover:border-purple-500/50 hover:bg-purple-500/10 hover:text-purple-300"
+                       title="Прикрепить файл"
+                       aria-label="Прикрепить файл">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13" />
+                    </svg>
+                </label>
+
+                <input type="file"
+                       id="chat-media"
+                       name="media"
+                       accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.m4v,.ogv"
+                       data-media-preview="chat-media-preview"
+                       class="hidden">
+
+                <input type="text"
+                       id="message-input"
+                       name="text"
+                       class="min-w-0 flex-1 px-3 py-2 bg-neutral-950 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:bg-neutral-900 transition"
+                       maxlength="1000"
+                       placeholder="Введите сообщение..."
+                       autocomplete="off"
+                       autofocus>
+
+                <button type="submit"
+                        class="flex-shrink-0 rounded-lg bg-purple-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-purple-500 disabled:opacity-60">
+                    Отправить
+                </button>
+            </form>
+        </div>
+
+        <div id="chat-media-preview"
+             class="mt-2 hidden rounded-xl border border-neutral-800 bg-neutral-950 p-2">
+            <img data-preview-image
+                 src=""
+                 alt=""
+                 class="hidden max-h-48 w-full rounded-lg border border-neutral-800 bg-neutral-950 object-contain">
+            <video data-preview-video
+                   controls
+                   muted
+                   playsinline
+                   class="hidden max-h-56 w-full rounded-lg border border-neutral-800 bg-black"></video>
+            <div class="mt-2 flex justify-end">
+                <button type="button"
+                        data-preview-remove
+                        class="rounded-lg border border-red-800/70 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-red-400 transition hover:bg-red-500/10">
+                    Убрать
+                </button>
+            </div>
+        </div>
+
+        <div id="chat-error"
+             class="hidden mt-3 rounded-lg border border-red-800/70 bg-red-950/50 px-3 py-2 text-sm text-red-300"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Данные, которые Flask передал в шаблон.
+    const roomName = {{ room_name|tojson }};
+    const myId = {{ my_id|tojson }};
+    const otherId = {{ other_id|tojson }};
+
+    const chatBox = document.getElementById("chat-box");
+    const messageForm = document.getElementById("message-form");
+    const messageInput = document.getElementById("message-input");
+    const chatMediaInput = document.getElementById("chat-media");
+    const chatMediaPreview = document.getElementById("chat-media-preview");
+    const statusBox = document.getElementById("socket-status");
+    const errorBox = document.getElementById("chat-error");
+
+    // Подключаемся к серверу чата этого же сайта.
+    const socket = io();
+
+    function ajaxHeaders() {
+        return {
+            "X-Requested-With": "XMLHttpRequest",
+            "Accept": "application/json"
+        };
+    }
+
+    function scrollToBottom() {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function showError(text) {
+        errorBox.textContent = text;
+        errorBox.classList.remove("hidden");
+    }
+
+    function clearError() {
+        errorBox.textContent = "";
+        errorBox.classList.add("hidden");
+    }
+
+    // Сбрасывает выбранный для отправки файл и скрывает превью.
+    function resetChatMedia() {
+        const removeButton = chatMediaPreview
+            ? chatMediaPreview.querySelector("[data-preview-remove]")
+            : null;
+
+        if (removeButton) {
+            removeButton.click();
+        }
+    }
+
+    // Добавляет сообщение в окно без перезагрузки страницы.
+    function addMessage(data, isMine) {
+        if (data.message_id && document.getElementById("message-" + data.message_id)) {
+            // Сообщение уже добавлено (например, пришло и по сокету, и в ответе HTTP).
+            return;
+        }
+
+        const emptyMessage = document.getElementById("empty-chat");
+        if (emptyMessage) {
+            emptyMessage.remove();
+        }
+
+        const bubble = document.createElement("div");
+
+        if (data.message_id) {
+            bubble.id = "message-" + data.message_id;
+            bubble.dataset.messageId = data.message_id;
+        }
+
+        if (isMine) {
+            bubble.className = "max-w-[85%] ml-auto bg-purple-600 text-white rounded-2xl rounded-tr-sm px-4 py-2 sm:max-w-[75%]";
+        } else {
+            bubble.className = "max-w-[85%] mr-auto bg-neutral-900 border border-neutral-800 text-neutral-100 rounded-2xl rounded-tl-sm px-4 py-2 shadow-sm sm:max-w-[75%]";
+        }
+
+        const meta = document.createElement("div");
+        meta.className = isMine
+            ? "mb-0.5 text-[11px] text-purple-100"
+            : "mb-0.5 text-[11px] text-neutral-500";
+        meta.textContent = (data.sender_username || "") + " · " + (data.time || "");
+
+        bubble.appendChild(meta);
+
+        if (data.text) {
+            const text = document.createElement("div");
+            text.className = data.kind === "emoji"
+                ? "text-2xl leading-none"
+                : "whitespace-pre-line break-words text-sm leading-relaxed";
+            // textContent безопасно выводит любой текст, включая символы < и >.
+            text.textContent = data.text;
+            bubble.appendChild(text);
+        }
+
+        if (data.image_url) {
+            const image = document.createElement("img");
+            image.src = data.image_url;
+            image.alt = "";
+            image.loading = "lazy";
+            image.className = "mt-1.5 max-h-72 w-full rounded-lg border border-neutral-800 object-contain";
+            // После загрузки картинка увеличивает высоту, поэтому ещё раз прокручиваем вниз.
+            image.addEventListener("load", scrollToBottom);
+            bubble.appendChild(image);
+        }
+
+        if (data.video_url) {
+            const video = document.createElement("video");
+            video.controls = true;
+            video.preload = "metadata";
+            video.playsInline = true;
+            video.className = "mt-1.5 max-h-72 w-full rounded-lg border border-neutral-800 bg-black";
+
+            const source = document.createElement("source");
+            source.src = data.video_url;
+            source.type = data.video_mime || "video/mp4";
+            video.appendChild(source);
+            // Видео тоже меняет высоту после загрузки метаданных.
+            video.addEventListener("loadedmetadata", scrollToBottom);
+            bubble.appendChild(video);
+        }
+
+        // Сервер присылает готовую разметку кнопок реакций.
+        if (data.reactions_html) {
+            const reactionsWrapper = document.createElement("div");
+            reactionsWrapper.className = "mt-2";
+            reactionsWrapper.innerHTML = data.reactions_html;
+            bubble.appendChild(reactionsWrapper);
+        }
+
+        chatBox.appendChild(bubble);
+        scrollToBottom();
+    }
+
+    // Отправляет форму через fetch и возвращает данные нового сообщения.
+    function sendFormByHttp(form) {
+        const submitButton = form.querySelector("button[type='submit']");
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+
+        return fetch(form.action, {
+            method: "POST",
+            headers: ajaxHeaders(),
+            body: new FormData(form),
+            credentials: "same-origin"
+        })
+            .then(function (response) {
+                return response.json().then(function (data) {
+                    return {
+                        ok: response.ok,
+                        data: data
+                    };
+                });
+            })
+            .then(function (result) {
+                if (!result.ok || !result.data.success || !result.data.message) {
+                    throw new Error(result.data.message || "Не удалось отправить сообщение.");
+                }
+
+                return result.data.message;
+            })
+            .finally(function () {
+                if (submitButton) {
+                    submitButton.disabled = false;
+                }
+            });
+    }
+
+    // При подключении просим сервер добавить нас в комнату двух пользователей.
+    socket.on("connect", function () {
+        statusBox.textContent = "Соединение установлено";
+        socket.emit("join", {
+            room: roomName,
+            other_id: otherId
+        });
+    });
+
+    socket.on("joined", function () {
+        statusBox.textContent = "Онлайн";
+    });
+
+    socket.on("disconnect", function () {
+        statusBox.textContent = "Соединение потеряно";
+    });
+
+    socket.on("connect_error", function () {
+        statusBox.textContent = "Не удалось подключиться";
+    });
+
+    socket.on("chat_error", function (data) {
+        showError(data.message || "Произошла ошибка чата.");
+    });
+
+    // Новое сообщение приходит обоим участникам комнаты.
+    socket.on("new_message", function (data) {
+        const senderId = String(data.sender_id);
+
+        if (senderId !== String(myId) && senderId !== String(otherId)) {
+            return;
+        }
+
+        addMessage(data, senderId === String(myId));
+        clearError();
+    });
+
+    // Реакции на сообщение обновляются у обоих участников в реальном времени.
+    socket.on("message_reactions", function (data) {
+        const messageId = String(data.message_id || "");
+        const bubble = document.getElementById("message-" + messageId);
+
+        if (!bubble || !data.html) {
+            return;
+        }
+
+        const currentReactions = bubble.querySelector(".js-reactions");
+
+        if (currentReactions) {
+            currentReactions.outerHTML = data.html;
+        } else {
+            const reactionsWrapper = document.createElement("div");
+            reactionsWrapper.className = "mt-2";
+            reactionsWrapper.innerHTML = data.html;
+            bubble.appendChild(reactionsWrapper);
+        }
+    });
+
+    // Отправка смайлика как отдельного сообщения.
+    document.querySelectorAll(".js-emoji-form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const picker = form.closest(".js-emoji-picker");
+            const emoji = form.querySelector("input[name='text']").value;
+
+            if (picker) {
+                picker.open = false;
+            }
+
+            if (socket.connected) {
+                socket.emit("new_message", {
+                    receiver_id: otherId,
+                    text: emoji
+                });
+                clearError();
+                return;
+            }
+
+            sendFormByHttp(form)
+                .then(function (message) {
+                    addMessage(message, true);
+                    clearError();
+                })
+                .catch(function (error) {
+                    if (error instanceof SyntaxError) {
+                        form.submit();
+                        return;
+                    }
+                    showError(error.message || "Не удалось отправить сообщение.");
+                });
+        });
+    });
+
+    // Отправка текста и файлов.
+    messageForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const text = messageInput.value.trim();
+        const hasFile = chatMediaInput.files && chatMediaInput.files.length > 0;
+
+        if (!text && !hasFile) {
+            return;
+        }
+
+        // Файлы и сообщения без сокета отправляем обычным HTTP-запросом.
+        if (hasFile || !socket.connected) {
+            sendFormByHttp(messageForm)
+                .then(function (message) {
+                    addMessage(message, true);
+                    messageInput.value = "";
+                    resetChatMedia();
+                    messageInput.focus();
+                    clearError();
+                })
+                .catch(function (error) {
+                    if (error instanceof SyntaxError) {
+                        messageForm.submit();
+                        return;
+                    }
+                    showError(error.message || "Не удалось отправить сообщение.");
+                });
+            return;
+        }
+
+        socket.emit("new_message", {
+            receiver_id: otherId,
+            text: text
+        });
+
+        messageInput.value = "";
+        messageInput.focus();
+        clearError();
+    });
+
+    // Прокручиваем историю вниз при открытии страницы и после загрузки медиа.
+    document.querySelectorAll("#chat-box img").forEach(function (image) {
+        if (!image.complete) {
+            image.addEventListener("load", scrollToBottom);
+        }
+    });
+
+    document.querySelectorAll("#chat-box video").forEach(function (video) {
+        if (video.readyState < 1) {
+            video.addEventListener("loadedmetadata", scrollToBottom);
+        }
+    });
+
+    scrollToBottom();
+</script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Сообщения{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h1 class="text-2xl font-bold text-white">Сообщения</h1>
+        <p class="mt-1 text-sm text-neutral-400">Личные диалоги пользователей Bold.</p>
+    </div>
+
+    <a href="{{ url_for('users.search') }}"
+       class="inline-flex w-fit items-center justify-center rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-200 transition hover:bg-neutral-800/60">
+        Найти собеседника
+    </a>
+</div>
+
+{% if dialogues %}
+    <div class="bg-neutral-900 rounded-xl border border-neutral-800 shadow-sm overflow-hidden">
+        <div class="divide-y divide-neutral-800">
+            {% for dialogue in dialogues %}
+                <a href="{{ url_for('chat.room', user_id=dialogue.user['_id']) }}"
+                   class="flex items-center gap-3 px-4 py-4 transition hover:bg-neutral-800/60">
+                    {% if dialogue.user.get("avatar") %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ dialogue.user['avatar']) }}"
+                             alt="Аватар {{ dialogue.user.username }}"
+                             class="h-12 w-12 flex-shrink-0 rounded-full border border-neutral-800 object-cover">
+                    {% else %}
+                        <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-neutral-800 text-base font-semibold text-neutral-300">
+                            {{ dialogue.user.username[0]|upper }}
+                        </span>
+                    {% endif %}
+
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <span class="truncate font-semibold text-white">
+                                {{ dialogue.user.username }}
+                            </span>
+                            <span class="flex-shrink-0 text-xs text-neutral-500">
+                                {{ dialogue.last_message.get("created_at")|datetimeformat }}
+                            </span>
+                        </div>
+                        <p class="mt-0.5 line-clamp-1 text-sm text-neutral-400">
+                            {% if dialogue.last_message.get("text") %}
+                                {{ dialogue.last_message.text }}
+                            {% elif dialogue.last_message.get("image") %}
+                                Фото
+                            {% elif dialogue.last_message.get("video") %}
+                                Видео
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0 text-neutral-600"
+                         fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+{% else %}
+    <div class="bg-neutral-900 rounded-xl border border-neutral-800 p-8 text-center shadow-sm">
+        <p class="text-sm text-neutral-400">
+            У вас пока нет диалогов. Откройте профиль пользователя и нажмите
+            «Написать сообщение» или найдите человека через
+            <a href="{{ url_for('users.search') }}"
+               class="font-medium text-purple-400 hover:text-purple-300 hover:underline">
+                поиск
+            </a>.
+        </p>
+    </div>
+{% endif %}
+{% endblock %}
