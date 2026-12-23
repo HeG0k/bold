@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.ruff_cache/
+
+# Загруженные пользователями файлы не храним в репозитории.
+app/static/uploads/*
+!app/static/uploads/.gitkeep
